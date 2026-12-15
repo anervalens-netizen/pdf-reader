@@ -15,6 +15,7 @@ import { isNativeShell } from '../lib/native'
 import { printPdfBlob } from '../lib/printPdf'
 import { printCopyOfProtectedPdf } from '../lib/printProtectedPdf'
 import { EditHistory } from '../lib/editHistory'
+import { clampPage, resolveOutlinePage } from '../lib/navigation'
 import { loadDocument, type PDFDocumentProxy } from '../lib/pdf'
 import { buildPageIndex, findMatches } from '../lib/textIndex'
 import { fontForFormValues } from '../lib/unicodeFormFont'
@@ -195,7 +196,7 @@ function reducer(state: AppState, action: Action): AppState {
         needsPassword: false
       }
     case 'page/set':
-      return { ...state, page: action.page }
+      return { ...state, page: clampPage(action.page, state.numPages) }
     case 'zoom/set':
       return { ...state, zoom: action.zoom, zoomMode: action.mode }
     case 'sidebar/set':
@@ -489,7 +490,7 @@ export function AppProvider({ children }: { children: ReactNode }): React.JSX.El
   }, [])
 
   const setPage = useCallback((page: number) => {
-    dispatch({ type: 'page/set', page: Math.max(1, Math.round(page)) })
+    dispatch({ type: 'page/set', page })
   }, [])
 
   const setZoom = useCallback((zoom: number, mode: ZoomMode = 'custom') => {
@@ -910,23 +911,4 @@ export function useApp(): AppContextValue {
   const context = useContext(AppContext)
   if (!context) throw new Error('useApp must be used inside AppProvider')
   return context
-}
-
-async function resolveOutlinePage(
-  doc: PDFDocumentProxy,
-  dest: unknown
-): Promise<number> {
-  try {
-    if (Array.isArray(dest)) {
-      const index = await doc.getPageIndex(dest[0] as never)
-      return typeof index === 'number' ? index + 1 : 1
-    }
-    if (dest && typeof dest === 'object' && 'url' in dest) {
-      const index = await doc.getPageIndex(dest as never)
-      return typeof index === 'number' ? index + 1 : 1
-    }
-  } catch {
-    /* ignore */
-  }
-  return 1
 }

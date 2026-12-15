@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react'
+import { useCallback, useEffect, useRef, useState, type JSX } from 'react'
 import { useApp, type SearchHit } from '../state/store'
 import { AnnotationLayer, TextLayer } from '../lib/pdf'
 import type { PageViewport, PDFPageProxy } from '../lib/pdf'
@@ -271,6 +271,7 @@ export function PageView({
     if (tool !== 'draw') return
     const path = inkPathRef.current
     inkPathRef.current = []
+    forceRender((value) => value + 1)
     if (path.length < 4) return
     onCreateAnnotation({
       id: createId(),
@@ -321,7 +322,8 @@ export function PageView({
     }
   }
 
-  const liveInk = useMemo(() => {
+  // Pointer moves mutate the path without changing the saved annotations.
+  const liveInk = (() => {
     if (!viewport || inkPathRef.current.length < 2) return ''
     const points: string[] = []
     for (let i = 0; i < inkPathRef.current.length; i += 2) {
@@ -329,7 +331,7 @@ export function PageView({
       points.push(`${x.toFixed(2)},${y.toFixed(2)}`)
     }
     return points.join(' ')
-  }, [viewport, items])
+  })()
 
   const pageIndex = buildPageIndex(items)
   const hitRects = hits.map((hit) => {

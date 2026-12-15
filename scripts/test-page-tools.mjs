@@ -50,3 +50,24 @@ await assert.rejects(() => mergePdfDocuments([source]))
 await assert.rejects(() => rotatePdfPage(new ArrayBuffer(4),1))
 assert.ok(Buffer.from(source).equals(sourceCopy), 'Source data was mutated')
 console.log('OK — rotate, extract, merge, split, ranges, invalid inputs and original immutability')
+
+const { clampPage, resolveOutlinePage } = await import('../src/renderer/src/lib/navigation.ts')
+for (const [page, expected] of [[-1, 1], [1.7, 2], [NaN, 1], [55, 4], [4, 4]]) {
+  assert.equal(clampPage(page, 4), expected)
+}
+assert.equal(clampPage(5, 0), 1)
+const ref = { num: 15, gen: 0 }
+const outlineDoc = {
+  numPages: 4,
+  getDestination: async name => name === 'chapter' ? [ref, { name: 'XYZ' }] : null,
+  getPageIndex: async target => {
+    if (target === ref) return 2
+    throw new Error('Bad reference')
+  }
+}
+assert.equal(await resolveOutlinePage(outlineDoc, 'chapter'), 3)
+assert.equal(await resolveOutlinePage(outlineDoc, [ref]), 3)
+assert.equal(await resolveOutlinePage(outlineDoc, [1]), 2)
+for (const bad of ['missing', [{}], [], [4], [-1], null]) {
+  assert.equal(await resolveOutlinePage(outlineDoc, bad), 1)
+}
