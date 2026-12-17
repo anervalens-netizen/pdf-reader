@@ -20,6 +20,7 @@ extraResources:
     to: licenses/Folio-MIT.txt
 
 asar: true
+afterPack: ./scripts/linux-permissions.cjs
 electronDownload:
   cache: .electron-cache
 

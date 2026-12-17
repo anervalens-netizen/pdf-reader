@@ -1,6 +1,6 @@
 {
   "name": "pdf-reader",
-  "version": "1.2.2",
+  "version": "1.2.3",
   "description": "PDF — a calm, fast PDF reader for desktop",
   "main": "./out/main/index.js",
   "author": {
@@ -52,11 +52,11 @@
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.1.2",
-    "electron": "45.1.0",
+    "electron": "45.8.1",
     "electron-builder": "26.18.0",
     "electron-vite": "6.0.0",
     "typescript": "^7.0.2",
-    "vite": "8.3.5"
+    "vite": "8.3.8"
   },
   "overrides": {
     "uuid": "^11.1.1",
@@ -79,6 +79,12 @@
     },
     "filelist": {
       "minimatch": "5.1.9"
+    },
+    "app-builder-lib": {
+      "semver": "7.8.6"
+    },
+    "electron-updater": {
+      "semver": "7.8.6"
     }
   },
   "homepage": "https://github.com/anervalens-netizen/pdf-reader",
