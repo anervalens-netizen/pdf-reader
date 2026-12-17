@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react'
+import { useCallback, useEffect, useRef, useState, type JSX } from 'react'
 import { useApp, type SearchHit } from '../state/store'
 import { AnnotationLayer, TextLayer } from '../lib/pdf'
 import type { PageViewport, PDFPageProxy } from '../lib/pdf'
@@ -58,6 +58,7 @@ export function PageView({
   const renderTaskRef = useRef<{ cancel: () => void } | null>(null)
   const spanMapRef = useRef<Map<Element, number>>(new Map())
   const inkPathRef = useRef<number[]>([])
+  const inkPointerRef = useRef<number | null>(null)
   const [viewport, setViewport] = useState<PageViewport | null>(null)
   const [printReady, setPrintReady] = useState(false)
   const [items, setItems] = useState<TextItemLike[]>([])
@@ -66,6 +67,21 @@ export function PageView({
 
   const tool = state.tool
   const color = state.color
+
+  const clearInk = useCallback(() => {
+    if (inkPointerRef.current === null) return
+    inkPointerRef.current = null
+    inkPathRef.current = []
+    forceRender((value) => value + 1)
+  }, [])
+
+  useEffect(() => {
+    clearInk()
+  }, [tool, state.file, pageNumber, clearInk])
+
+  const cancelInk = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.pointerId === inkPointerRef.current) clearInk()
+  }, [clearInk])
 
   const pageAnnotations = state.annotations.filter((item) => item.page === pageNumber - 1)
 
@@ -243,10 +259,11 @@ export function PageView({
         else if (signatureImage) onPlaceSignature(pageNumber, point.x, point.y)
         return
       }
-      if (tool !== 'draw') return
+      if (tool !== 'draw' || inkPointerRef.current !== null || event.button !== 0) return
       const point = toPdfPoint(event)
       if (!point) return
       event.currentTarget.setPointerCapture(event.pointerId)
+      inkPointerRef.current = event.pointerId
       inkPathRef.current = [point.x, point.y]
     },
     [tool, toPdfPoint, onRequestNote, onRequestText, onPlaceSignature, pageNumber, signatureImage]
@@ -254,7 +271,7 @@ export function PageView({
 
   const handlePointerMove = useCallback(
     (event: React.PointerEvent<HTMLDivElement>) => {
-      if (tool !== 'draw' || inkPathRef.current.length === 0) return
+      if (tool !== 'draw' || event.pointerId !== inkPointerRef.current) return
       const point = toPdfPoint(event)
       if (!point) return
       const path = inkPathRef.current
@@ -267,10 +284,10 @@ export function PageView({
     [tool, toPdfPoint]
   )
 
-  const handlePointerUp = useCallback(() => {
-    if (tool !== 'draw') return
+  const handlePointerUp = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+    if (tool !== 'draw' || event.pointerId !== inkPointerRef.current) return
     const path = inkPathRef.current
-    inkPathRef.current = []
+    clearInk()
     if (path.length < 4) return
     onCreateAnnotation({
       id: createId(),
@@ -282,7 +299,7 @@ export function PageView({
       paths: [path],
       width: 1.6
     })
-  }, [tool, color, onCreateAnnotation, pageNumber])
+  }, [tool, color, onCreateAnnotation, pageNumber, clearInk])
 
   // --- Derived overlay geometry -------------------------------------------
   const highlightRects: { rect: Rect; color: string }[] = []
@@ -321,7 +338,8 @@ export function PageView({
     }
   }
 
-  const liveInk = useMemo(() => {
+  // Pointer moves mutate the path without changing the saved annotations.
+  const liveInk = (() => {
     if (!viewport || inkPathRef.current.length < 2) return ''
     const points: string[] = []
     for (let i = 0; i < inkPathRef.current.length; i += 2) {
@@ -329,7 +347,7 @@ export function PageView({
       points.push(`${x.toFixed(2)},${y.toFixed(2)}`)
     }
     return points.join(' ')
-  }, [viewport, items])
+  })()
 
   const pageIndex = buildPageIndex(items)
   const hitRects = hits.map((hit) => {
@@ -376,6 +394,8 @@ export function PageView({
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
+      onPointerCancel={cancelInk}
+      onLostPointerCapture={cancelInk}
     >
       <canvas ref={canvasRef} className="page__canvas" />
       <div ref={textLayerRef} className="textLayer" />

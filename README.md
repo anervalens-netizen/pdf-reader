@@ -9,7 +9,7 @@ Un singur renderer (React + PDF.js) este folosit pe următoarele ținte:
 
 | Țintă | Formă | Status |
 | --- | --- | --- |
-| **Windows** | instalator NSIS (`PDF-Setup-1.2.2.exe`) | CI Windows verificat; instalarea nativă este de confirmat |
+| **Windows** | instalator NSIS (`PDF-Setup-1.2.3.exe`) | instalarea nativă urmează să fie verificată |
 | **Linux** | AppImage + `deb` | pachetul `deb` 1.1.1 instalat și testat pe Dell |
 | **Android** | APK semnat (Capacitor) + PWA instalabilă | APK 1.1.1 instalat și testat pe OnePlus 6T |
 | **Web** | PWA instalabilă, funcționează offline | gata |
@@ -19,6 +19,15 @@ Descărcările sunt în [Releases](https://github.com/anervalens-netizen/pdf-rea
 În release-urile 1.1.2 și 1.2.0, folosește `app-release.apk` pentru Android;
 `app-debug.apk` este destinat depanării și folosește altă semnătură. Actualizarea directă
 de la debug la release nu este posibilă fără migrarea datelor aplicației.
+
+---
+
+## Versiunea 1.2.3 — semne de carte și desen
+
+- La redeschidere, aplicația limitează pagina salvată la numărul de pagini din documentul actual.
+- Semnele de carte PDF pot trimite la o destinație cu nume, o referință de pagină sau un index numeric.
+- Traseul creionului apare în timpul desenării. Dacă sistemul anulează gestul, aplicația elimină previzualizarea.
+- Pachetele Linux restricționează drepturile de scriere pe fișierele aplicației. Versiunea Android are codul 11.
 
 ---
 
